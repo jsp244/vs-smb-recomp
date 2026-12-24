@@ -337,16 +337,27 @@ static void absolute_path(const char *in, char *out, size_t n) {
     snprintf(out, n, "%s", in);
 }
 
+/* RecompLauncher (recomplauncher.json beside the program tells it how to set this game up) starts
+   every game with RECOMPLAUNCHER=1. It installs new versions itself, and a program that replaced its
+   own files under it would confuse it, so the Updates tab only names the version then.
+   A Mac app keeps its settings and saves in the folder it sits in then, the game's folder in the
+   launcher's library: that is what the launcher moves, backs up and removes. */
+static int recomp_launcher(void) {
+    const char *e = SDL_getenv("RECOMPLAUNCHER");
+    return e && *e && strcmp(e, "0") != 0;
+}
+
 /* Settings and saves live next to the executable when that folder can be written
    (portable use). Otherwise (Program Files, a read-only share, running straight
    from inside a zip) they go to the per-user application-data folder, so the
    chosen ROM is remembered either way. A Mac app always keeps them in the user's
    Application Support folder, as Mac programs do: it often sits in Applications,
-   and anything written into the app itself would break its signature. */
+   and anything written into the app itself would break its signature. Only
+   RecompLauncher's own copy keeps them in the folder beside the app. */
 static void choose_data_dir(void) {
     char probe[1200];
     snprintf(probe, sizeof probe, "%s.write-test", base_dir);
-    FILE *f = in_app_bundle ? NULL : nes_fopen(probe, "wb");
+    FILE *f = in_app_bundle && !recomp_launcher() ? NULL : nes_fopen(probe, "wb");
     if (f) {
         fclose(f);
 #ifdef _WIN32
@@ -496,6 +507,11 @@ static void write_config(void) {
     fclose(f);
 }
 
+/* The settings the game chooses itself at its first start, when the file already has them: a launcher
+   writes the file with the player's choices alone before the game ever ran. */
+enum { GIVEN_WINDOW = 1, GIVEN_DISPLAY = 2, GIVEN_ASPECT = 4 };
+static int cfg_given;
+
 static void load_config(void) {
     input_default_pads(cfg.pad);
     FILE *f = nes_fopen(ini_path, "r");
@@ -528,8 +544,8 @@ static void load_config(void) {
         else if (!strcmp(key, "allstars_rom")) snprintf(cfg.allstars_rom, sizeof cfg.allstars_rom, "%s", val);
         else if (!strcmp(key, "allstars")) cfg.allstars = atoi(val) ? 1 : 0;
         else if (!strcmp(key, "music")) { int v = atoi(val); if (v >= 0 && v <= 2) cfg.music = v; }
-        else if (!strcmp(key, "window_size")) { int v = atoi(val); if (v >= 1 && v <= 6) cfg.window_size = v; }
-        else if (!strcmp(key, "display_mode")) { int v = atoi(val); if (v >= 0 && v <= 2) cfg.display_mode = v; }
+        else if (!strcmp(key, "window_size")) { int v = atoi(val); if (v >= 1 && v <= 6) cfg.window_size = v; cfg_given |= GIVEN_WINDOW; }
+        else if (!strcmp(key, "display_mode")) { int v = atoi(val); if (v >= 0 && v <= 2) { cfg.display_mode = v; cfg_given |= GIVEN_DISPLAY; } }
         else if (!strcmp(key, "resolution")) {
             int w = 0, h = 0;
             if (sscanf(val, "%dx%d", &w, &h) == 2 && w >= 256 && h >= 240 && w <= 16384 && h <= 16384) { cfg.res_w = w; cfg.res_h = h; }
@@ -537,7 +553,7 @@ static void load_config(void) {
             else cfg.res_w = cfg.res_h = 0;
         }
         else if (!strcmp(key, "scaling")) { int v = atoi(val); if (v >= 0 && v <= 2) cfg.scaling = v; }
-        else if (!strcmp(key, "aspect")) { int v = atoi(val); if (v >= 0 && v <= 3) cfg.aspect = v; }
+        else if (!strcmp(key, "aspect")) { int v = atoi(val); if (v >= 0 && v <= 3) { cfg.aspect = v; cfg_given |= GIVEN_ASPECT; } }
         else if (!strcmp(key, "colors")) cfg.colors = atoi(val) ? 1 : 0;
         else if (!strcmp(key, "filter")) { int v = atoi(val); if (v >= 0 && v <= 2) cfg.filter = v; }
         else if (!strcmp(key, "shader")) { int v = atoi(val); if (v >= 0 && v <= 4) cfg.shader = v; }
@@ -557,7 +573,7 @@ static void load_config(void) {
         else if (!strcmp(key, "runahead")) { int v = atoi(val); if (v >= 0 && v <= 3) cfg.runahead = v; }
         else if (!strcmp(key, "audio_latency")) { int v = atoi(val); if (v >= 0 && v <= 2) cfg.audio_latency = v; }
         else if (!strcmp(key, "volume")) { int v = atoi(val); if (v >= 0 && v <= 100) cfg.volume = v; }
-        else if (!strcmp(key, "scale")) { int v = atoi(val); if (v >= 1 && v <= 6) cfg.window_size = v; }
+        else if (!strcmp(key, "scale")) { int v = atoi(val); if (v >= 1 && v <= 6) cfg.window_size = v; cfg_given |= GIVEN_WINDOW; }
     }
     fclose(f);
     window_size_idx = cfg.window_size - 1;
@@ -1758,6 +1774,11 @@ static void refresh_rom_items(void) {
 /* the Updates tab: this build's version, the button for the next step and what happened so far */
 static void refresh_update_items(void) {
     const char *label = "Check for updates";
+    if (recomp_launcher()) {   /* no button: see build_menu */
+        snprintf(upd_items[0].info, sizeof upd_items[0].info, "This is version %s (%s). RecompLauncher installs new versions.",
+                 updater_version(), updater_edition());
+        return;
+    }
     update_info u;
     updater_poll(&u);
     snprintf(upd_items[0].info, sizeof upd_items[0].info, "This is version %s (%s). New versions are published on GitHub; "
@@ -1857,7 +1878,7 @@ static void build_menu(void) {
     tabs[TAB_CONTROLS] = (ui_tab){ "Controls", ctl_items, K_TOTAL + 3, 0 };
     tabs[TAB_CABINET] = (ui_tab){ "Cabinet", cab_items, 7, 0 };
     tabs[TAB_ROM] = (ui_tab){ "ROM", rom_items, 6, 1 };
-    tabs[TAB_UPDATES] = (ui_tab){ "Updates", upd_items, 3, 1 };
+    tabs[TAB_UPDATES] = recomp_launcher() ? (ui_tab){ "Updates", upd_items, 1, 0 } : (ui_tab){ "Updates", upd_items, 3, 1 };
     memset(&menu, 0, sizeof menu);
     menu.tabs = tabs; menu.ntabs = N_TABS;
     menu.title = "VS. SUPER MARIO BROS.";
@@ -2029,6 +2050,7 @@ static void menu_action(ui_event e) {
         write_config();
         break; }
     case ACT_UPDATE: {
+        if (recomp_launcher()) break;
         update_info u;
         updater_poll(&u);
         if ((u.state == UPD_AVAILABLE || u.state == UPD_CONFIRMING) && u.can_install) updater_install();
@@ -2244,7 +2266,7 @@ static int trigger_selftest(void) {
 }
 
 static void usage(void) {
-    printf("usage: vssmb [rom.nes | rom.zip | suprmrio.zip] [--allstars FILE] [--play] [--selftest N out.png] [--ui-shot out.png [tab [frames]]]\n"
+    printf("usage: vssmb [rom.nes | rom.zip | suprmrio.zip] [--allstars FILE | --allstars=FILE] [--play] [--selftest N out.png] [--ui-shot out.png [tab [frames]]]\n"
            "             [--game-shot out.png [frames] [--state-load state]] [--rewind-test N] [--reset-test N]\n"
            "             [--list-controllers [out.txt]] [--list-modes [out.txt]] [--chord-test] [--trigger-test] [--stats out.txt]\n"
            "             [--touch] [--touch-test] [--quit-after frames] [--update-check] [--update-test VERSION [args...]]\n"
@@ -2473,6 +2495,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--stats") && i + 1 < argc) stats_path = argv[++i];
         else if (!strcmp(argv[i], "--play")) autoplay = 1;
         else if (!strcmp(argv[i], "--allstars") && i + 1 < argc) allstars_arg = argv[++i];   /* the All-Stars ROM */
+        else if (!strncmp(argv[i], "--allstars=", 11)) { if (argv[i][11]) allstars_arg = argv[i] + 11; }   /* as recomplauncher.json passes it */
         else if (!strcmp(argv[i], "--quit-after") && i + 1 < argc) quit_after = atoi(argv[++i]);   /* game frames, for timed test runs */
         else if (!strcmp(argv[i], "--update-check")) update_test = 1;
         else if (!strcmp(argv[i], "--update-test") && i + 1 < argc) {
@@ -2546,19 +2569,18 @@ int main(int argc, char **argv) {
     deck_mode = on_steam_deck();
     handheld = FIXED_FULLSCREEN || deck_mode;
     snprintf(ini_path, sizeof ini_path, "%svssmb.ini", data_dir);
-    int first_run = !file_exists(ini_path);
     load_config();
-    if (first_run) {
+    if (!(cfg_given & GIVEN_WINDOW)) {   /* the first start: the game always writes window_size */
         SDL_DisplayMode dm;
         int have_dm = SDL_GetDesktopDisplayMode(0, &dm) == 0 && dm.h > 0 && dm.w > 0;
         if (FIXED_FULLSCREEN || deck_mode) {
             /* a handheld: fill its screen, in the widescreen shape that matches it
                (Steam Deck 1280x800 = 16:10, Pocket EVO 1920x1080 = 16:9, Retroid Pocket Nova 1280x960 = 4:3) */
             double ratio = have_dm ? (double)(dm.w > dm.h ? dm.w : dm.h) / (dm.w > dm.h ? dm.h : dm.w) : 1.6;
-            cfg.display_mode = 1;
+            if (!(cfg_given & GIVEN_DISPLAY)) cfg.display_mode = 1;
             cfg.scaling = 1;
             cfg.res_w = cfg.res_h = 0;
-            cfg.aspect = ratio > 1.7 ? 2 : ratio > 1.55 ? 3 : 1;
+            if (!(cfg_given & GIVEN_ASPECT)) cfg.aspect = ratio > 1.7 ? 2 : ratio > 1.55 ? 3 : 1;
         } else if (have_dm) {
             /* a window that takes about 80 % of the screen's height, in whole multiples */
             int k = (int)(dm.h * 0.8 / (FB_H - 2 * OVERSCAN));

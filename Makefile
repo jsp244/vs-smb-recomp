@@ -197,6 +197,7 @@ dist: $(if $(filter 1,$(MACOS)),app,$(BUILD)/vssmb$(EXE))
 	rm -rf dist/vssmb && mkdir -p dist/vssmb
 	@if [ "$(MACOS)" = 1 ]; then cp -R "$(MAC_APP_DIR)" dist/vssmb/; else cp $(BUILD)/vssmb$(EXE) dist/vssmb/; fi
 	cp docs/PLAYERS.md dist/vssmb/README.txt
+	cp recomplauncher.json dist/vssmb/
 	@test "$(DECK_EDITION)" != 1 || cp docs/STEAMDECK.md dist/vssmb/STEAMDECK.txt
 	@test "$(DECK_EDITION)" != 1 || { cp tools/steamdeck/add-to-steam.py dist/vssmb/ && chmod 755 dist/vssmb/add-to-steam.py; }
 	@test "$(WINDOWS)" = 1 || test "$(MACOS)" = 1 || cp frontend/icon_preview.png dist/vssmb/vssmb.png

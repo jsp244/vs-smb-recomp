@@ -140,7 +140,9 @@ rename the .old file. On a Mac the whole app is replaced and the previous one go
 the Trash. Restart now starts the new version at once (a game in progress
 ends); otherwise it starts the next time you open the game. Nothing is installed until
 you press Update now. The program's folder has to be writable for this; if it is not
-(Program Files, for example), download the new version from the release page.
+(Program Files, for example), download the new version from the release page. In a
+copy installed with RecompLauncher the tab only shows the version: the launcher
+installs new ones.
 
 Files
 -----
@@ -153,7 +155,8 @@ These live next to the program when that folder is writable. If it is not (Progr
 Files, a read-only location, or the program was started from inside the zip),
 they go to %APPDATA%\VSSMBPort\VSSuperMarioBros\ instead (on Linux
 ~/.local/share/VSSMBPort/VSSuperMarioBros/). The Mac app always keeps them in
-~/Library/Application Support/VSSMBPort/VSSuperMarioBros/.
+~/Library/Application Support/VSSMBPort/VSSuperMarioBros/; only a copy installed with
+RecompLauncher keeps them beside the app, in its folder in the launcher's library.
 
 The ROM tab shows the SHA-1, MD5 and CRC32 of your dump and whether it matches a
 known VS. Super Mario Bros. dump: the usual one (MAME's suprmrio set gives the same

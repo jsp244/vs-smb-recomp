@@ -46,4 +46,8 @@ rm -f build-linux/vssmb.ini build-deck/vssmb.ini
 rm -rf build-linux/saves build-deck/saves
 $M BUILD=build-linux dist
 $M BUILD=build-deck DECK_EDITION=1 dist
+if [ -n "$ROM" ]; then
+    echo "== the packages started as RecompLauncher starts them"
+    for p in linux-x86_64 steamdeck; do python3 tests/launcher_test.py "dist/vssmb-$p.tar.gz" "$ROM"; done
+fi
 ls -l dist/

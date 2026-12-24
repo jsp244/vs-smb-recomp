@@ -1,0 +1,100 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "jsp244/vs-smb-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your VS. Super Mario Bros. arcade ROM (.zip or .nes)",
+      "help": "MAME's suprmrio.zip or suprmrioa.zip, or a .nes dump of the arcade board. The NES game does not work.",
+      "formats": [{ "type": "file", "extensions": ["zip", "nes"] }]
+    },
+    {
+      "id": "allstars",
+      "role": "other",
+      "label": "Your Super Mario All-Stars ROM (.sfc, .smc or .zip)",
+      "help": "Optional: the USA version, for the All-Stars graphics and music.",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["sfc", "smc", "zip"] }]
+    }
+  ],
+  "start": {
+    "program": ["vssmb.exe", "vssmb", "VS. Super Mario Bros.app"],
+    "args": ["{input:game}", "--allstars={input:allstars}", "--play"]
+  },
+  "saves": ["{install}/saves"],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{install}/vssmb.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "display",
+      "label": "Display",
+      "choices": [
+        { "label": "Windowed", "set": { "display_mode": "0" } },
+        { "label": "Fullscreen", "set": { "display_mode": "1" } },
+        { "label": "Fullscreen (exclusive)", "set": { "display_mode": "2" } }
+      ],
+      "defaults": { "display_mode": "0" }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect Ratio",
+      "help": "Widescreen shows more of the level at both sides of the picture.",
+      "choices": [
+        { "label": "Square pixels", "set": { "aspect": "0" } },
+        { "label": "4:3 (CRT)", "set": { "aspect": "1" } },
+        { "label": "16:9 (widescreen)", "set": { "aspect": "2" } },
+        { "label": "16:10 (widescreen)", "set": { "aspect": "3" } }
+      ],
+      "defaults": { "aspect": "1" }
+    },
+    {
+      "id": "graphics",
+      "label": "Graphics",
+      "help": "All-Stars needs your Super Mario All-Stars ROM; without it the arcade's graphics show.",
+      "choices": [
+        { "label": "Arcade", "set": { "allstars": "0" } },
+        { "label": "All-Stars", "set": { "allstars": "1" } }
+      ],
+      "defaults": { "allstars": "1" }
+    },
+    {
+      "id": "colors",
+      "label": "Arcade Colors",
+      "help": "Arcade is what the cabinet's monitor showed; NES uses the console's colors.",
+      "choices": [
+        { "label": "Arcade", "set": { "colors": "0" } },
+        { "label": "NES", "set": { "colors": "1" } }
+      ],
+      "defaults": { "colors": "0" }
+    },
+    {
+      "id": "shader",
+      "label": "Shader",
+      "choices": [
+        { "label": "Off", "set": { "shader": "0" } },
+        { "label": "Scanlines", "set": { "shader": "1" } },
+        { "label": "CRT", "set": { "shader": "2" } },
+        { "label": "CRT (curved)", "set": { "shader": "3" } },
+        { "label": "Glow", "set": { "shader": "4" } }
+      ],
+      "defaults": { "shader": "0" }
+    },
+    {
+      "id": "sprites",
+      "label": "Sprite Limit",
+      "help": "Unlimited stops the flicker when many characters share a line.",
+      "choices": [
+        { "label": "8 per line (original)", "set": { "no_sprite_limit": "0" } },
+        { "label": "Unlimited", "set": { "no_sprite_limit": "1" } }
+      ],
+      "defaults": { "no_sprite_limit": "0" }
+    }
+  ]
+}
