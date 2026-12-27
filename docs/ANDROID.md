@@ -5,7 +5,8 @@ There are two APKs. Pick the one for your device:
 
 - vssmb-android-handheld.apk: for gaming handhelds with built-in controls (AYANEO,
   Retroid, AYN Odin and the like). The controls are the device's own buttons; nothing is
-  drawn over the picture.
+  drawn over the picture. On a device without a controller, a phone for example, it shows
+  the on-screen controller too, until you connect one.
 - vssmb-android-phone.apk: for phones and tablets. A translucent on-screen controller
   (d-pad, B, A, COIN, START, MENU) is drawn over the picture. It installs as its own app,
   "VS. Super Mario Bros. Touch", so it can sit next to the handheld one; their saves are
@@ -67,15 +68,16 @@ Controls on a phone
 -------------------
 The on-screen controller: d-pad at the bottom left (slide your thumb around it; the
 diagonals are narrower than the four directions), B (run, fireball) and A (jump) at the
-bottom right (a thumb between them presses both, and it can slide from one to the other),
-COIN and START at the bottom, MENU at the top for this port's menu (the Back gesture opens
-it too). In the menu, tap a tab or a row; tap the arrows of a row to change it. A
-controller can be used as well: the on-screen controls step aside while you play with it
-and come back when you touch the screen. To keep them away for good (with a Bluetooth
-controller or a phone grip such as a Backbone), tap the small faint controller button at
-the top right: the controls switch off and the button shows crossed out; tap it again to
-bring them back. The choice is remembered. Playing with a controller hides that button
-too; the next touch shows it again without pressing it.
+bottom right (a thumb between them presses both, and it can slide from one to the
+other), COIN and START at the bottom, MENU at the top for this port's menu (the Back
+gesture opens it too). In the menu, tap a tab or a row; tap the arrows of a row to
+change it. A controller can be used as well: the on-screen controls step aside while you
+play with it and come back when you touch the screen (in the handheld app, when you
+disconnect it). To keep them away for good (with a Bluetooth controller or a phone grip
+such as a Backbone), tap the small faint controller button at the top right: the
+controls switch off and the button shows crossed out; tap it again to bring them back.
+The choice is remembered. Playing with a controller hides that button too; the next
+touch shows it again without pressing it.
 
 Controls on a handheld
 ----------------------

@@ -17,6 +17,7 @@ uint8_t input_read(const int key[NES_BUTTONS], const int pad[NES_BUTTONS]);
 void    input_default_pads(int pad[NES_BUTTONS]);
 int     input_held(int key, int pad);               /* a hotkey: the key, or the pad button on any controller, is down */
 int     input_controller_count(void);
+int     input_has_gamepad(void);                       /* one of them is a real gamepad, not a keyboard's arrow keys */
 const char *input_controller_summary(void);         /* names of the open devices, for the menu */
 const char *input_pad_name(int button);             /* "A", "X", "Back", "D-pad Up", ... or "none" */
 int     input_pad_from_name(const char *name);      /* inverse of input_pad_name / SDL string names */

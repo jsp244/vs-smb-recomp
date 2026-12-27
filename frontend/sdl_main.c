@@ -118,7 +118,7 @@ typedef struct {
     int continue_lives;  /* switch 8: lives after a continue, 0 four, 1 three */
     int allstars;        /* graphics: 0 the arcade's, 1 Super Mario All-Stars' (needs that ROM: allstars_rom) */
     int music;           /* 0 the one that goes with the graphics, 1 the arcade's, 2 Super Mario All-Stars' (that ROM too) */
-    int touch_controls;  /* the phone edition's on-screen controls: 1 shown, 0 only the small button that brings them back */
+    int touch_controls;  /* the on-screen controls: 1 shown, 0 only the small button that brings them back */
     char rom[2048];
     char allstars_rom[2048];
 } config_t;
@@ -460,6 +460,8 @@ static int list_rom_files(const char *dir, char names[][512], int max) {
 /* ------------------------------------------------------------------ */
 /* configuration file                                                  */
 /* ------------------------------------------------------------------ */
+static int touch_auto;                /* Android's handheld edition: touch_follow_controllers */
+
 static void write_config(void) {
     FILE *f = nes_fopen(ini_path, "w");
     if (!f) return;
@@ -485,7 +487,7 @@ static void write_config(void) {
     fprintf(f, "overscan=%d            ; crop 8 lines at the top and bottom\n", cfg.overscan);
     fprintf(f, "no_sprite_limit=%d     ; 1: draw every sprite on a line instead of 8 (no flicker)\n", cfg.no_sprite_limit);
     fprintf(f, "walk_to_edge=%d        ; 1: in a widescreen view the player may walk left into the band beside the picture\n", cfg.walk_to_edge);
-    if (touchpad_enabled())
+    if (touchpad_enabled() || touch_auto)
         fprintf(f, "touch_controls=%d      ; 1: the on-screen controls show; 0: only the small button at the top right that brings them back\n", cfg.touch_controls);
     fprintf(f, "low_latency=%d       ; 1: frame delay, locked to the display (Windows, Android) or timer pacing without vsync (Linux); 0: plain timer (Linux: vsync)\n", cfg.lowlat);
     fprintf(f, "runahead=%d            ; frames of run-ahead (0-3; none while allstars=1 draws the All-Stars graphics); the game shows a press %d frame%s after it\n",
@@ -1793,6 +1795,32 @@ static void refresh_update_items(void) {
     snprintf(upd_items[2].info, sizeof upd_items[2].info, "%s", u.text);
 }
 
+/* what the menu says about playing it, by what is there to play with */
+static void refresh_touch_texts(void) {
+    if (touchpad_enabled()) {
+        menu.hint = "Tap to choose.   In game: MENU at the top opens this menu";
+        snprintf(ctl_items[K_TOTAL + 2].info, sizeof ctl_items[K_TOTAL + 2].info, "%s",
+                 "On the screen: d-pad, B, A, COIN (insert coin), START (1 player), and MENU for this menu (Back works too). "
+                 "The small button at the top right switches them off and on. "
+                 "A controller can be used as well: the screen's controls step aside until you touch it again.");
+    } else if (handheld) {
+        menu.hint = "D-pad, A to choose, B back.   In game: LT + RT opens this menu";
+        snprintf(ctl_items[K_TOTAL + 2].info, sizeof ctl_items[K_TOTAL + 2].info, "%s",
+                 "Menu: LT + RT together (also Start + Insert coin, LB or Guide). "
+                 "Fast-forward within 1.5 s after a rewind goes forward again to where it began.");
+    } else menu.hint = "Arrows / Enter / Esc to navigate   Drop a .nes, .zip or All-Stars .sfc file here to load it";
+}
+
+/* The handheld edition is also the one a store or a launcher puts on a phone, where nothing but the
+   screen is there to play with: it shows the phone edition's controls while no gamepad is
+   connected, and a handheld's own pad keeps them away. */
+static void touch_follow_controllers(void) {
+    int on = !input_has_gamepad();
+    if (!touch_auto || on == touchpad_enabled()) return;
+    touchpad_enable(on);
+    refresh_touch_texts();
+}
+
 static void build_menu(void) {
     ui_item *p = play_items;
     p[0] = (ui_item){ "Start game", UI_ACTION, ACT_PLAY, NULL, NULL, 0, 0, 0, 0, NULL, "", NULL };
@@ -1836,15 +1864,6 @@ static void build_menu(void) {
     ctl_items[K_TOTAL + 2] = (ui_item){ "", UI_INFO, 0, NULL, NULL, 0, 0, 0, 0, NULL,
         "Menu: Start + Insert coin together, Esc, Guide or LB. Fast-forward within 1.5 s after a rewind goes forward again to where it began. "
         KEYS_HELP, NULL };
-    if (touchpad_enabled())
-        snprintf(ctl_items[K_TOTAL + 2].info, sizeof ctl_items[K_TOTAL + 2].info, "%s",
-                 "On the screen: d-pad, B, A, COIN (insert coin), START (1 player), and MENU for this menu (Back works too). "
-                 "The small button at the top right switches them off and on. "
-                 "A controller can be used as well: the screen's controls step aside until you touch it again.");
-    else if (handheld)
-        snprintf(ctl_items[K_TOTAL + 2].info, sizeof ctl_items[K_TOTAL + 2].info, "%s",
-                 "Menu: LT + RT together (also Start + Insert coin, LB or Guide). "
-                 "Fast-forward within 1.5 s after a rewind goes forward again to where it began.");
     refresh_controls_info();
 
     ui_item *c = cab_items;
@@ -1883,9 +1902,7 @@ static void build_menu(void) {
     menu.tabs = tabs; menu.ntabs = N_TABS;
     menu.title = "VS. SUPER MARIO BROS.";
     menu.subtitle = "native port";
-    if (touchpad_enabled()) menu.hint = "Tap to choose.   In game: MENU at the top opens this menu";
-    else if (handheld) menu.hint = "D-pad, A to choose, B back.   In game: LT + RT opens this menu";
-    else menu.hint = "Arrows / Enter / Esc to navigate   Drop a .nes, .zip or All-Stars .sfc file here to load it";
+    refresh_touch_texts();
     menu.hover_tab = menu.hover_item = -1;
     refresh_rom_items();
     refresh_gfx_info();
@@ -2631,6 +2648,10 @@ int main(int argc, char **argv) {
     build_res_list(SDL_GetWindowDisplayIndex(window));
     touchpad_enable(touch_flag);
     touchpad_set_controls(cfg.touch_controls);
+#ifdef __ANDROID__
+    touch_auto = !touch_flag;
+    touch_follow_controllers();
+#endif
     build_menu();
     update_title();
 
@@ -2875,9 +2896,10 @@ int main(int argc, char **argv) {
                 ev.type == SDL_CONTROLLERDEVICEREMOVED || ev.type == SDL_JOYDEVICEREMOVED) {
                 input_handle_event(&ev);
                 refresh_controls_info();
+                touch_follow_controllers();
                 continue;
             }
-            if (touchpad_enabled()) {   /* the phone edition's on-screen controls */
+            if (touchpad_enabled()) {   /* the on-screen controls */
                 int ow, oh;
                 SDL_GetRendererOutputSize(renderer, &ow, &oh);
                 int t = touchpad_handle_event(&ev, ow, oh, state == ST_GAME);

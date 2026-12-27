@@ -208,6 +208,17 @@ void input_default_pads(int pad[NES_BUTTONS]) {
 }
 
 int input_controller_count(void) { return npads + nsticks; }
+
+/* Android calls everything with arrow keys a controller: a keyboard, a TV remote, the fingerprint
+   sensor of some phones. One to play with has sticks, a hat or an X button as well. */
+static int is_gamepad(SDL_Joystick *j, SDL_GameController *c) {
+    return SDL_JoystickNumAxes(j) >= 2 || SDL_JoystickNumHats(j) > 0 || (c && SDL_GameControllerHasButton(c, SDL_CONTROLLER_BUTTON_X));
+}
+int input_has_gamepad(void) {
+    for (int i = 0; i < npads; i++) if (is_gamepad(SDL_GameControllerGetJoystick(pads[i]), pads[i])) return 1;
+    for (int i = 0; i < nsticks; i++) if (is_gamepad(sticks[i], NULL)) return 1;
+    return 0;
+}
 const char *input_controller_summary(void) { return summary; }
 
 static const struct { int button; const char *name; } pad_names[] = {
