@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "VS. Super Mario Bros.",
+  "wikidata": "Q1953682",
+  "system": "Arcade",
+  "type": "recomp",
+  "status": "released",
+  "targets": ["Windows", "Linux", "Steam Deck", "macOS", "Android"],
+  "approach": "Static recompilation of your own board dump to C, with a small hardware runtime and SDL2",
+  "launchers": [{ "path": "recomplauncher.json" }],
+  "links": [{ "label": "Video", "url": "https://youtu.be/xrQsZQ4zaHs" }],
+  "help": ["Trying the macOS build on a real Mac"],
+  "notes": "Contains no game data: it needs your own dump of the board (.nes, or MAME's suprmrio.zip)."
+}
